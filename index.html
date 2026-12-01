@@ -131,11 +131,116 @@
   const urlParams = new URLSearchParams(window.location.search);
   const clientSlug = urlParams.get('client') || 'default';
 
-  window.onload = function() {
+  window.onload = async function() {
+    // 1. Check if this page load is an email approval click
+    const action = urlParams.get('action');
+    if (action === 'approve') {
+      await handleEmailApprovalWorkflow(urlParams);
+      return; // Stop normal form loading
+    }
+    
+    // 2. Otherwise, run your normal form setup
     loadConfig();
     renderTransactions();
   };
 
+// New asynchronous function to handle the approval POST request
+  async function handleEmailApprovalWorkflow(params) {
+    // 1. Inject the exact spinner keyframes and card styles
+    const style = document.createElement('style');
+    style.innerHTML = `
+      body { 
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+        background-color: #f4f7f6; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        height: 100vh; 
+        margin: 0; 
+        transition: background-color 0.3s ease;
+      }
+      .approval-card { 
+        background-color: white; 
+        padding: 40px 30px; 
+        border-radius: 10px; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        text-align: center; 
+        max-width: 400px; 
+        width: 90%; 
+      }
+      .approval-card h1 { 
+        margin-top: 0; 
+        font-size: 28px; 
+        color: #f39c12; 
+      }
+      .approval-card p { 
+        color: #555; 
+        font-size: 16px; 
+        line-height: 1.5; 
+        margin-bottom: 0; 
+      }
+      .spinner { 
+        margin: 20px auto; 
+        width: 40px; 
+        height: 40px; 
+        border: 4px solid rgba(0,0,0,0.1); 
+        border-radius: 50%; 
+        border-top-color: #f39c12; 
+        animation: spin 1s ease-in-out infinite; 
+      }
+      @keyframes spin { 
+        to { transform: rotate(360deg); } 
+      }
+    `;
+    document.head.appendChild(style);
+
+    // 2. Replace body content with your exact loading card
+    document.body.innerHTML = `
+      <div class="approval-card" id="statusCard">
+        <h1 id="title">Processing...</h1>
+        <div id="spinner" class="spinner"></div>
+        <p id="message">Please wait while we finalize the approval and notify bookkeeping.</p>
+      </div>
+    `;
+
+    const titleEl = document.getElementById('title');
+    const messageEl = document.getElementById('message');
+    const spinnerEl = document.getElementById('spinner');
+
+    // 3. Prepare payload for Apps Script doPost
+    const payload = {
+      action: 'approve',
+      sheetName: params.get('sheetName'),
+      approverName: params.get('approverName'),
+      clientSlug: params.get('client'),
+      subfolderId: params.get('subfolderId')
+    };
+
+    try {
+      const response = await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+
+      // 4. Apply exact colors, background, and text returned from processApproval
+      titleEl.innerText = result.title || "Done";
+      titleEl.style.color = result.color || "#28a745";
+      document.body.style.backgroundColor = result.bgColor || "#e8f5e9";
+      messageEl.innerText = result.message || "";
+      spinnerEl.style.display = 'none';
+
+    } catch (err) {
+      // 5. Exact failure styling if network/script throws an uncaught error
+      titleEl.innerText = "Error";
+      titleEl.style.color = "#dc3545";
+      document.body.style.backgroundColor = "#ffebee";
+      messageEl.innerText = err.message || err.toString();
+      spinnerEl.style.display = 'none';
+    }
+  }
+  
+// Form Code
   function loadConfig() {
     fetch(`${APPS_SCRIPT_URL}?action=getConfig&client=${clientSlug}`)
       .then(res => res.json())
