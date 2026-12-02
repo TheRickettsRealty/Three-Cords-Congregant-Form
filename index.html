@@ -264,17 +264,43 @@
 
   function nextPage(targetPage) {
     // Find the currently active page element
-  const activePage = document.querySelector('.page.active');
+    const activePage = document.querySelector('.page.active');
   
-  // Check if all required inputs within the current page are filled out
-  const inputs = activePage.querySelectorAll('input, select, textarea');
-  for (let input of inputs) {
-    if (!input.checkValidity()) {
-      input.reportValidity(); // This triggers the browser's native error bubble
-      return; // Stop here, do not advance
+  // 1. Check if all standard required inputs within the current page are filled out
+    const inputs = activePage.querySelectorAll('input, select, textarea');
+    for (let input of inputs) {
+      if (!input.checkValidity()) {
+        input.reportValidity(); // This triggers the browser's native error bubble
+        return; // Stop here, do not advance
+      }
+    }
+
+    // 2. Extra validation: If leaving the Reimbursement page, ensure all transactions have an uploaded file
+    if (activePage.id === 'page2_reimbursement') {
+      const fileInputs = activePage.querySelectorAll('.tx-file');
+    
+      for (let i = 0; i < fileInputs.length; i++) {
+        if (fileInputs[i].files.length === 0) {
+          alert(`Please upload a receipt for Transaction #${i + 1} before proceeding.`);
+          fileInputs[i].focus(); // Highlights the missing input
+          return; // Stop here
+        }
+      }
+    }
+    
+    // 3. If all checks pass, advance to the target page
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    if (targetPage === 2) {
+      const type = document.getElementById('submissionType').value;
+      document.getElementById(type === 'Reimbursement' ? 'page2_reimbursement' : 'page2_invoice').classList.add('active');
+    } else {
+       document.getElementById(`page${targetPage}`).classList.add('active');
     }
   }
+
+  function prevPage(targetPage) { 
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  
     if (targetPage === 2) {
       const type = document.getElementById('submissionType').value;
       document.getElementById(type === 'Reimbursement' ? 'page2_reimbursement' : 'page2_invoice').classList.add('active');
@@ -282,8 +308,6 @@
       document.getElementById(`page${targetPage}`).classList.add('active');
     }
   }
-
-  function prevPage(targetPage) { nextPage(targetPage); }
 
   function renderTransactions() {
     const count = parseInt(document.getElementById('txCount').value) || 1;
