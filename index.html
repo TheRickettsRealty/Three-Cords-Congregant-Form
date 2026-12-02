@@ -130,14 +130,17 @@
   // Grab client identifier from URL (e.g., ?client=park-community)
   const urlParams = new URLSearchParams(window.location.search);
   const clientSlug = urlParams.get('client') || 'default';
+  const action = urlParams.get('action');
+  
+  (async function() {
+      if (action === 'approve') {
+          await handleEmailApprovalWorkflow(urlParams);
+      }
+  })();
 
   window.onload = async function() {
     // 1. Check if this page load is an email approval click
-    const action = urlParams.get('action');
-    if (action === 'approve') {
-      await handleEmailApprovalWorkflow(urlParams);
-      return; // Stop normal form loading
-    }
+    if (action === 'approve') return;
     
     // 2. Otherwise, run your normal form setup
     loadConfig();
