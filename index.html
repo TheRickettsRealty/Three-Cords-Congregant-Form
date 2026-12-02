@@ -53,12 +53,13 @@
           <option value="Reimbursement">Reimbursement</option>
           <option value="Invoice">Invoice</option>
         </select>
-        <div class="subtext">A reimbursement pays someone back for money spent out of pocket. Anything else is an invoice.</div>
+        <div class="subtext">A reimbursement pays someone back for a church expense paid out of pocket. Anything else is an invoice.</div>
       </div>
 
       <div class="form-group">
         <label>Expense Category / Ministry *</label>
         <select id="ministry" required><option value="">Loading ministries...</option></select>
+        <div class="subtext">Funds will come out of the selected expense category's budget, and a confirmation request will be sent to authorized spenders of this category.</div>
       </div>
 
       <div class="btn-group">
@@ -71,8 +72,9 @@
     <div class="page" id="page2_reimbursement">
       <h1>Reimbursement Details</h1>
       <div class="form-group">
-        <label>How many transactions are covered? (1-7) *</label>
-        <input type="number" id="txCount" min="1" max="7" value="1" onchange="renderTransactions()">
+        <label>How many transactions are covered in this reimbursement? (1-5) *</label>
+        <input type="number" id="txCount" min="1" max="5" value="1" onchange="renderTransactions()">
+        <div class="subtext">All transactions in this reimbursement must be related to the stated expense category on the previous page.</div>
       </div>
       <div id="transactionContainer"></div>
       <div class="form-group">
@@ -100,8 +102,11 @@
     <!-- PAGE 3 -->
     <div class="page" id="page3">
       <h1>Payee Details</h1>
+      <div class="subtext" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;">
+        Who should the check be written out to?
+      </div>
       <div class="row">
-        <div class="form-group"><label>Check Payable To (First Name) *</label><input type="text" id="payeeFirstName" required></div>
+        <div class="form-group"><label>First Name *</label><input type="text" id="payeeFirstName" required></div>
         <div class="form-group"><label>Last Name *</label><input type="text" id="payeeLastName" required></div>
       </div>
       <div class="btn-group">
@@ -114,7 +119,7 @@
     <div class="page" id="page4">
       <h1>Submit for Confirmation</h1>
       <div class="subtext" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;">
-        All congregant payments are subject to ministry leader confirmation or board approval. By clicking submit, an email will be sent requesting confirmation before payment is remitted.
+        All congregant payments are subject to ministry leader confirmation or board approval depending on the expense category and amount. By clicking submit, you understand that an email will be sent requesting confirmation of this expense before the bookkeeping team is notified and payment is remitted. Submitting this form does not guarantee payment.
       </div>
       <div class="btn-group">
         <button type="button" class="btn-secondary" onclick="prevPage(3)">Back</button>
@@ -258,6 +263,17 @@
   }
 
   function nextPage(targetPage) {
+    // Find the currently active page element
+  const activePage = document.querySelector('.page.active');
+  
+  // Check if all required inputs within the current page are filled out
+  const inputs = activePage.querySelectorAll('input, select, textarea');
+  for (let input of inputs) {
+    if (!input.checkValidity()) {
+      input.reportValidity(); // This triggers the browser's native error bubble
+      return; // Stop here, do not advance
+    }
+  }
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     if (targetPage === 2) {
       const type = document.getElementById('submissionType').value;
@@ -389,7 +405,7 @@ const toBase64 = file => new Promise((resolve, reject) => {
               const cleanFileName = `File ${i + 1}${file.name.substring(file.name.lastIndexOf('.'))}`;
 
               // Send to your own Apps Script URL (Zero CORS issues)
-              await fetch(APPS_SCRIPT_URL, {
+              const uploadRes = await fetch(APPS_SCRIPT_URL, {
                 method: "POST",
                 body: JSON.stringify({ 
                   action: "uploadSingleFile",
@@ -399,6 +415,11 @@ const toBase64 = file => new Promise((resolve, reject) => {
                   fileData: base64Data
                 })
               });  
+
+              const uploadResult = await uploadRes.json();
+              if (uploadResult.status !== "success") {
+                throw new Error(`Failed to upload ${file.name}: ${uploadResult.message || "Unknown error"}`);
+              }
             }
           }
         }
@@ -429,7 +450,7 @@ const toBase64 = file => new Promise((resolve, reject) => {
         //  }
         //}
 
-      setStatus("Finalizing", "Drafting request email...");
+      setStatus("Finalizing", "Creating your document...");
       
       const payload = {
         action: "submitForm",
