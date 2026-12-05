@@ -364,11 +364,44 @@ const toBase64 = file => new Promise((resolve, reject) => {
   reader.onload = () => resolve(reader.result.split(',')[1]);
   reader.onerror = error => reject(error);
 });
+
+  const MAX_FILE_SIZE_MB = 10;
+  const ALLOWED_TYPES = [
+    'application/pdf', 
+    'image/png', 
+    'image/jpeg', 
+    'image/jpg', 
+    'image/heic', 
+    'image/heif'
+  ];
   
   async function submitForm() {
     const form = document.getElementById('paymentForm');
     const loadingOverlay = document.getElementById('loadingOverlay');
-  
+
+    // Validate file types and sizes *before* showing the spinner
+    const fileInputs = document.querySelectorAll('.tx-file');
+    if (document.getElementById('submissionType').value === 'Reimbursement') {
+      for (let i = 0; i < fileInputs.length; i++) {
+        if (fileInputs[i].files.length > 0) {
+          const file = fileInputs[i].files[0];
+          const fileExtension = file.name.split('.').pop().toLowerCase();
+          const isValidExtension = ['pdf', 'png', 'jpeg', 'jpg', 'heic', 'heif'].includes(fileExtension);
+          
+          if (!ALLOWED_TYPES.includes(file.type) && !isValidExtension) {
+            alert(`Transaction #${i + 1} file ("${file.name}") is not a valid format. Please upload a PDF, PNG, JPEG, or HEIC file.`);
+            return;
+          }
+
+          const fileSizeMB = file.size / (1024 * 1024);
+          if (fileSizeMB > MAX_FILE_SIZE_MB) {
+            alert(`Transaction #${i + 1} file ("${file.name}") is too large (${fileSizeMB.toFixed(1)}MB). Maximum allowed size is ${MAX_FILE_SIZE_MB}MB.`);
+            return;
+          }
+        }
+      }
+    }
+    
     form.style.display = 'none';
     loadingOverlay.style.display = 'block';
 
@@ -416,6 +449,9 @@ const toBase64 = file => new Promise((resolve, reject) => {
         });
         const sessionData = await sessionRes.json();
   
+        if (sessionData.status !== "success") {
+          throw new Error(sessionData.message || "Failed to initialize upload session.");
+        }
         if (sessionData.status === "success") {
           subfolderId = sessionData.subfolderId;
 
@@ -516,7 +552,7 @@ const toBase64 = file => new Promise((resolve, reject) => {
           </button>
         `;
       } else {
-        alert("Error: " + result.message);
+        throw new Error(result.message || "Server returned an error status.");
         document.getElementById('paymentForm').style.display = 'block';
         document.getElementById('loadingOverlay').style.display = 'none';
       }
