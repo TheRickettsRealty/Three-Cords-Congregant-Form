@@ -263,6 +263,9 @@
           sel.innerHTML = '<option value="">Select Category</option>';
           data.ministries.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
         }
+        if (data.status !== 'success') {
+          throw new Error(data.message || "Failed to fetch ministries. Check your URL.");
+        }
       });
   }
 
