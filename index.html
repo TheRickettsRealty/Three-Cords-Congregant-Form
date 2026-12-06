@@ -257,15 +257,21 @@
     fetch(`${APPS_SCRIPT_URL}?action=getConfig&client=${clientSlug}`)
       .then(res => res.json())
       .then(data => {
+        const sel = document.getElementById('ministry');
         if (data.status === 'success') {
           if (data.churchName) document.getElementById('churchTitle').innerText = data.churchName + " Payment Request Form";
-          const sel = document.getElementById('ministry');
           sel.innerHTML = '<option value="">Select Category</option>';
-          data.ministries.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; });
+          data.ministries.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; 
+          });
+        } else {
+          console.error("Config Error:", data.message);
+          sel.innerHTML = '<option value="">Error loading categories</option>';
         }
-        if (data.status !== 'success') {
-          throw new Error(data.message || "Failed to fetch ministries. Check your URL.");
-        }
+      })
+      .catch(err => {
+        console.error("Network or JSON parse error loading config:", err);
+        const sel = document.getElementById('ministry');
+        sel.innerHTML = '<option value="">Failed to load categories</option>';
       });
   }
 
