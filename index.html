@@ -558,6 +558,10 @@ const toBase64 = file => new Promise((resolve, reject) => {
         }
       }
 
+      if (type !== 'Reimbursement') {
+        const turnstileToken = document.querySelector('[name="cf-turnstile-response"]')?.value || "";
+        payload.turnstileToken = turnstileToken;
+      }
       const finalRes = await fetch(APPS_SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
       const result = await finalRes.json();
       
