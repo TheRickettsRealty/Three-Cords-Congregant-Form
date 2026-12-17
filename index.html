@@ -260,7 +260,7 @@
       .then(data => {
         const sel = document.getElementById('ministry');
         if (data.status === 'success') {
-          if (data.churchName) document.getElementById('churchTitle').innerText = data.churchName + " Payment Request Form";
+          if (data.churchName) document.getElementById('churchTitle').innerText = data.churchName;
           sel.innerHTML = '<option value="">Select Category</option>';
           data.ministries.forEach(m => { sel.innerHTML += `<option value="${m}">${m}</option>`; 
           });
