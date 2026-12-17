@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Payment Request Form</title>
-  <script> src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer </script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <style>
     :root { --primary: #2563eb; --bg: #f8fafc; --card-bg: #ffffff; --text: #0f172a; --border: #e2e8f0; }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; display: flex; justify-content: center; }
@@ -435,7 +435,6 @@ const toBase64 = file => new Promise((resolve, reject) => {
 
     const type = document.getElementById('submissionType').value;
     const payeeName = document.getElementById('payeeFirstName').value;
-    const fileInputs = document.querySelectorAll('.tx-file');
     let hasFiles = Array.from(fileInputs).some(input => input.files.length > 0);
     let subfolderId = "";
     let uploadedFiles = [];
